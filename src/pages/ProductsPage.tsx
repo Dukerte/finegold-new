@@ -227,8 +227,7 @@ export default function ProductsPage() {
               <strong>{rateReady ? money(rate.pricePerGram) : rate.loading ? 'Ханш уншиж байна…' : 'Ханш түр боломжгүй'}</strong>
               {rateReady && !custom && <div className='products-price-breakdown'>
                 <div><span>Алтны суурь үнэ · {custom ? customGrams : product.grams} гр</span><b>{money(price.gold)}</b></div>
-                <div><span>+ Ур хийцийн нэмэгдэл (4.9%)</span><b>{money(price.workmanship)}</b></div>
-                <div><span>+ Татвар, бусад хураамж (15.0%)</span><b>{money(price.fees)}</b></div>
+                <div><span>+ Премиум ({(price.premiumRate * 100).toFixed(1)}%)</span><b>{money(price.premium)}</b></div>
                 <div className='products-price-total'><span>Нийт үнэ</span><b>{money(price.total)}</b></div>
               </div>}
               {custom && validCustom && <div className='products-price-breakdown'><div className='products-price-total'><span>Худалдан авах дүн</span><b>{money(Math.round(customAmount))}</b></div></div>}

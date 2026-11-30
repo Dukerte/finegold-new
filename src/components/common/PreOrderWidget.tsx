@@ -278,7 +278,7 @@ const SuccessView: React.FC<{ product: Product | null; onClose: () => void }> = 
 // ── Main widget ───────────────────────────────────────────────────────────────
 export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigger = false }) => {
   const liveRate = useGoldRate();
-  const [productQuote, setProductQuote] = useState(false);
+  const [productQuote, setProductQuote] = useState(true);
   const [customProduct, setCustomProduct] = useState<Product | null>(null);
   const { pricePerGram, rateDate } = liveRate;
 
@@ -321,7 +321,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
       const product = customSelection || PRODUCTS.find(p => p.grams === grams);
       setCustomProduct(customSelection);
       if (!product) { setCart({}); setOpen(true); return; }
-      setProductQuote(detail.includeFees === true);
+      setProductQuote(!customSelection);
       const key = `${product.label}-${product.unit}`;
       setCart({ [key]: 1 });
       setSelectedCollection('Мөнгөн мод');
@@ -372,7 +372,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
   const availableProducts = customProduct ? [customProduct] : PRODUCTS;
   const cartItems = availableProducts.filter(p => cartQty(p) > 0);
   const totalQty  = cartItems.reduce((s, p) => s + cartQty(p), 0);
-  const quoteTotals = cartItems.reduce((sum, p) => { const q = productPrice(p.grams, pricePerGram); const n = cartQty(p); return { gold: sum.gold + q.gold*n, workmanship: sum.workmanship + q.workmanship*n, fees: sum.fees + q.fees*n, total: sum.total + q.total*n }; }, {gold:0,workmanship:0,fees:0,total:0});
+  const quoteTotals = cartItems.reduce((sum, p) => { const q = productPrice(p.grams, pricePerGram); const n = cartQty(p); return { gold: sum.gold + q.gold*n, premium: sum.premium + q.premium*n, total: sum.total + q.total*n }; }, {gold:0,premium:0,total:0});
   const totalPrice = productQuote ? quoteTotals.total : cartItems.reduce((s, p) => s + p.grams * pricePerGram * cartQty(p), 0);
   const addToCart    = (p: Product) => setCart(c => ({ ...c, [cartKey(p)]: Math.min(99, (c[cartKey(p)] ?? 0) + 1) }));
   const removeFromCart = (p: Product) => setCart(c => {
@@ -385,6 +385,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
   const reset = () => {
     setCart({});
     setCustomProduct(null);
+    setProductQuote(true);
     setName('');
     setPhone('');
     setStatus('idle');
@@ -685,7 +686,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                           <p className="mt-1.5 text-[10px] leading-relaxed text-white/65">
                             {productQuote ? 'Дээрх огнооны Монголбанкны ханшийг лавлагаа байдлаар харуулж байна.' : 'Монголбанкны өнөөдрийн ханшийг лавлагаа байдлаар танд харуулж байна.'}{' '}
                             <span className="font-medium text-white">
-                              {productQuote ? 'Доорх нийт үнэд ур хийцийн нэмэгдэл, татвар болон бусад хураамж багтсан. Эцсийн үнэ захиалга баталгаажсан өдрийн ханшаар шинэчлэгдэнэ.' : 'Захиалга баталгаажсан өдрийн ханшаар суурь үнэ тодорхойлогдох ба холбогдох татвар болон бусад хураамжийн дүн нэмэгдэж тооцогдоно.'}
+                              {productQuote ? 'Доорх нийт үнэд бүтээгдэхүүний жинд тохирох премиум багтсан. Эцсийн үнэ захиалга баталгаажсан өдрийн ханшаар шинэчлэгдэнэ.' : 'Захиалга баталгаажсан өдрийн ханшаар суурь үнэ тодорхойлогдох ба холбогдох татвар болон бусад хураамжийн дүн нэмэгдэж тооцогдоно.'}
                             </span>
                           </p>
                         </div>
@@ -726,7 +727,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                                   </span>
                                 </div>
                               ))}
-                              {productQuote && <div className='mt-3 space-y-2 text-xs text-white/70'><div className='flex justify-between'><span>+ Ур хийцийн нэмэгдэл (4.9%)</span><span>{fmt(quoteTotals.workmanship)}</span></div><div className='flex justify-between'><span>+ Татвар, бусад хураамж (15.0%)</span><span>{fmt(quoteTotals.fees)}</span></div></div>}
+                              {productQuote && <div className='mt-3 space-y-2 text-xs text-white/70'>{cartItems.map(p => { const quote = productPrice(p.grams, pricePerGram); return <div key={cartKey(p)} className='flex justify-between gap-3'><span>+ Премиум ({(quote.premiumRate * 100).toFixed(1)}%){cartItems.length > 1 ? ` · ${p.grams} гр × ${cartQty(p)}` : ''}</span><span>{fmt(quote.premium * cartQty(p))}</span></div>; })}</div>}
                               {(cartItems.length > 1 || productQuote) && (
                                 <div className="mt-2 flex items-center justify-between border-t border-white/[0.06] pt-2">
                                   <span className="text-[11px] font-semibold text-white/68">Нийт дүн</span>
