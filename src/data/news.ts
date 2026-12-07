@@ -42,8 +42,8 @@ export const NEWS: NewsArticle[] = [
     date: '2026-12-07',
     title: 'Алтны үнэ дэлхийд хоёр 7 хоног дараалан өсөж, Монголбанкны авах үнэ 437,134 төгрөгт хүрлээ',
     summary: '12 дугаар сарын 7-ны байдлаар Монголбанкны нэг грамм алт худалдан авах үнэ 432,487.28 төгрөг байна. Өнгөрсөн долоо хоногт олон улсын зах зээлд алтны үнэ 3.90%-иар, Монголбанкны авах үнэ 5.33%-иар өсөж, баасан гарагт 437,134.03 төгрөгт хүрсэн юм.',
-    coverImage: '/images/news/altny-toim-cover.jpg',
-    images: ['/images/news/altny-toim-cover.jpg'],
+    coverImage: '/images/news/gold-weekly-nov30-dec06-cover.jpg',
+    images: ['/images/news/gold-weekly-nov30-dec06-cover.jpg'],
     goldStats: {
       pricePerGram: 437134,
       priceDate: '2026/12/04',
