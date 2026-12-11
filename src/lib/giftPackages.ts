@@ -12,6 +12,7 @@ export const HOLIDAY_CARDS = [
   { id: 'holiday-bear', slug: 'bear', number: '06', name: 'Цагаан баавгайн бамбарууш', description: 'Хайртай хүндээ хүргэх үнэ цэнтэй бэлэг.', english: 'Polar bear', tone: '#dde8e8', detail: '999.9 сорьц · 0.5 г · Баярын карт', price: null },
 ] as const;
 export const GIFT_PACKAGES = [...EXECUTIVE_PACKAGES, ...HOLIDAY_CARDS];
+export const HOLIDAY_CARD_GRAMS = 0.5;
 export type HolidayCard = typeof HOLIDAY_CARDS[number];
 export type GiftPackageId = typeof GIFT_PACKAGES[number]['id'];
 export type GiftCartItem = { packageId: GiftPackageId; quantity: number };

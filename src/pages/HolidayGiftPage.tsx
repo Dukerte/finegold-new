@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Header } from '../components/layout/Header';
-import { HOLIDAY_CARDS, type HolidayCard } from '../lib/giftPackages';
+import { HOLIDAY_CARDS, HOLIDAY_CARD_GRAMS, giftMoney, type HolidayCard } from '../lib/giftPackages';
+import { useGoldRate } from '../hooks/useGoldRate';
+import { productPrice } from '../utils/productPricing';
 import { GiftOrderDialog, addGiftToCart, GIFT_CART_EVENT, readCart } from './GiftOrderDialog';
 import './HolidayGiftPage.css';
 import { ArrowIcon } from '../components/common/ArrowIcon';
@@ -15,6 +17,13 @@ function CardShine({ slug, delay }: { slug: string; delay: number }) {
 }
 
 export default function HolidayGiftPage() {
+  const rate = useGoldRate();
+  const estimate = !rate.loading && rate.source !== 'fallback'
+    ? productPrice(HOLIDAY_CARD_GRAMS, rate.pricePerGram).total
+    : undefined;
+  const priceNote = estimate === undefined
+    ? 'Үнэ: худалдан авах өдрийн ханш + Premium.'
+    : `${giftMoney(estimate)} / карт · Одоогийн ханш + Premium`;
   const [selected, setSelected] = useState<HolidayCard | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
   const [count, setCount] = useState(() => readCart('holiday').reduce((n, p) => n + p.quantity, 0));
@@ -85,7 +94,7 @@ export default function HolidayGiftPage() {
             <div className="holiday-product-actions"><button onClick={() => add(card)}>Сагсанд нэмэх <span aria-hidden="true">+</span></button></div>
           </div>
         </article>)}</div>
-        <p className="holiday-spec-note">Үнэ: худалдан авах өдрийн Монголбанкны ханшаар.</p>
+        <p className="holiday-spec-note">{priceNote}</p>
       </section>
       <section className="holiday-closing"><a href="/executive">Байгууллагын Executive багц үзэх <ArrowIcon diagonal /></a></section>
     </main>
@@ -97,9 +106,9 @@ export default function HolidayGiftPage() {
         <div className="holiday-preview-info"><h2 id="holiday-preview-title">{selected.name}</h2><p className="holiday-design-description">{selected.description}</p><p className="holiday-preview-purity">999.9 сорьцтой алт · 0.5 г</p>
           <p className="holiday-preview-size">Карт: 54 × 85.6 мм · Банкны картын хэмжээтэй.</p>
           <div className="holiday-design-switcher" aria-label="Картын загвар сонгох">{HOLIDAY_CARDS.map(card => <button key={card.id} aria-label={card.name} aria-pressed={card.id === selected.id} onClick={() => setSelected(card)} style={{ backgroundColor: card.tone }}><img src={`/holiday-preview/${card.slug}-render.png`} alt="" width="48" height="60" /></button>)}</div>
-          <p className="holiday-rate">Үнэ: худалдан авах өдрийн Монголбанкны ханшаар.</p><button className="holiday-primary" onClick={() => add(selected)}>Сагсанд нэмэх <span>+</span></button>
+          <p className="holiday-rate">{priceNote}</p><button className="holiday-primary" onClick={() => add(selected)}>Сагсанд нэмэх <span>+</span></button>
         </div></>}
     </dialog>
-    <GiftOrderDialog open={orderOpen} onClose={() => setOrderOpen(false)} startInCart collection="holiday" />
+    <GiftOrderDialog open={orderOpen} onClose={() => setOrderOpen(false)} startInCart collection="holiday" holidayPriceEstimate={estimate} />
   </div>;
 }

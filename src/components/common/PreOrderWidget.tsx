@@ -4,6 +4,7 @@ import { GoldOrderButton } from './GoldOrderButton';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useGoldRate } from '../../hooks/useGoldRate';
+import { HOLIDAY_CARDS, HOLIDAY_CARD_GRAMS, MAX_GIFT_QUANTITY, type HolidayCard } from '../../lib/giftPackages';
 
 // ── Config ────────────────────────────────────────────────────────────────────
 const SHEET_URL = '/api/preorder';
@@ -280,7 +281,13 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
   const liveRate = useGoldRate();
   const [productQuote, setProductQuote] = useState(true);
   const [customProduct, setCustomProduct] = useState<Product | null>(null);
-  const { pricePerGram, rateDate } = liveRate;
+  const [holidayCard, setHolidayCard] = useState<HolidayCard | null>(null);
+  const [holidayQty, setHolidayQty] = useState('1');
+  const { pricePerGram, rateDate, source, loading } = liveRate;
+  const holidayRateReady = !loading && source !== 'fallback';
+  const holidayQuote = productPrice(HOLIDAY_CARD_GRAMS, pricePerGram);
+  const holidayQuantity = Number(holidayQty);
+  const validHolidayQty = Number.isInteger(holidayQuantity) && holidayQuantity >= 1 && holidayQuantity <= MAX_GIFT_QUANTITY;
 
   const [open, setOpen]                             = useState(false);
   const [cart, setCart]                             = useState<Record<string, number>>({});
@@ -313,7 +320,20 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
 
   useEffect(() => {
     const choose = (event: Event) => {
-      const detail = (event as CustomEvent<{grams?: number; custom?: boolean; includeFees?: boolean}>).detail;
+      const detail = (event as CustomEvent<{grams?: number; custom?: boolean; holidayCardId?: HolidayCard['id']}>).detail;
+      if (detail?.holidayCardId) {
+        const card = HOLIDAY_CARDS.find(p => p.id === detail.holidayCardId);
+        if (!card) return;
+        setHolidayCard(card);
+        setHolidayQty('1');
+        setCart({});
+        setCustomProduct(null);
+        setProductQuote(true);
+        setCollectionOpen(false);
+        setOpen(true);
+        return;
+      }
+      setHolidayCard(null);
       const grams = detail?.grams;
       const customSelection = detail?.custom && Number.isFinite(grams) && grams! > 0
         ? { grams: grams!, label: String(Number(grams!.toFixed(6))), unit: 'гр', sublabel: 'Бусад хэмжээ', dims: 'Бусад хэмжээ', desc: 'Таны сонгосон хэмжээ. Захиалгын дэлгэрэнгүйг тантай холбогдож баталгаажуулна.', isCustom: true }
@@ -385,6 +405,8 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
   const reset = () => {
     setCart({});
     setCustomProduct(null);
+    setHolidayCard(null);
+    setHolidayQty('1');
     setProductQuote(true);
     setName('');
     setPhone('');
@@ -394,16 +416,16 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
   };
 
   const handleClose = () => {
+    if (status === 'loading') return;
     setOpen(false);
     if (window.location.hash === '#/preorder') window.location.hash = '';
-    setTimeout(reset, 300);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (status === 'loading') return;
+    if (status === 'loading' || (holidayCard && (!validHolidayQty || !/^[0-9]{8}$/.test(phone)))) return;
     setStatus('loading');
-    if (IS_DEV) {
+    if (IS_DEV && !holidayCard) {
       await new Promise(r => setTimeout(r, 900));
       setStatus('success');
       return;
@@ -412,11 +434,15 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
     const timeoutId = window.setTimeout(() => controller.abort(), 15_000);
 
     try {
-      const response = await fetch(SHEET_URL, {
+      const response = await fetch(holidayCard ? '/api/gift-order' : SHEET_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
+        headers: { 'Content-Type': holidayCard ? 'application/json' : 'text/plain' },
         signal: controller.signal,
-        body: JSON.stringify({
+        body: JSON.stringify(holidayCard ? {
+          action: 'submit',
+          items: [{ packageId: holidayCard.id, quantity: holidayQuantity }],
+          phone,
+        } : {
           timestamp:  new Date().toISOString(),
           collection: selectedCollection,
           product:    cartItems.length > 0
@@ -428,6 +454,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
         }),
       });
       if (!response.ok) throw new Error(`Pre-order request failed: ${response.status}`);
+      if (holidayCard && (await response.json()).ok !== true) throw new Error('Holiday order was not confirmed');
       setStatus('success');
     } catch {
       setStatus('error');
@@ -444,7 +471,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
       </div>
 
       {/* ── Modal ────────────────────────────────────────────────────── */}
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={() => { if (!open) reset(); }}>
         {open && (
           <motion.div
             key="preorder-overlay"
@@ -458,6 +485,9 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
             <motion.div className="absolute inset-0 bg-black/88 backdrop-blur-lg" onClick={handleClose} />
 
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="fgn-preorder-title"
               initial={{ opacity: 0, y: 36, scale: 0.92 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 24, scale: 0.95 }}
@@ -494,6 +524,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                 {/* Close */}
                 <button
                   onClick={handleClose}
+                  disabled={status === 'loading'}
                   aria-label="Хаах"
                   className="absolute right-4 top-4 z-10 flex h-7 w-7 items-center justify-center rounded-full text-white/20 transition-all hover:bg-white/6 hover:text-white/60"
                 >
@@ -510,7 +541,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                       Fine Gold Nation
                     </span>
                   </div>
-                  <h2 className="text-xl font-semibold text-white">Захиалга өгөх</h2>
+                  <h2 id="fgn-preorder-title" className="text-xl font-semibold text-white">Захиалга өгөх</h2>
                 </div>
 
                 {status === 'success' ? (
@@ -518,6 +549,22 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                 ) : (
                   <form onSubmit={handleSubmit}>
 
+                    {holidayCard ? (
+                      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#E2B56D]/15 bg-[#E2B56D]/[0.03] px-4 py-3">
+                        <img src={`/holiday-preview/${holidayCard.slug}-render.png`} alt="" className="h-16 w-12 shrink-0 object-contain" />
+                        <div className="min-w-32 flex-1">
+                          <p className="text-xs text-[#E2B56D]">Holiday Gift Set</p>
+                          <p className="mt-1 text-sm font-semibold text-white">{holidayCard.name}</p>
+                          <p className="mt-1 text-xs text-white/65">Au 999.9 · {HOLIDAY_CARD_GRAMS} г</p>
+                        </div>
+                        <div>
+                          <label htmlFor="holiday-order-quantity" className="mb-1.5 block text-xs text-white/70">Тоо хэмжээ</label>
+                          <input id="holiday-order-quantity" type="number" inputMode="numeric" min={1} max={MAX_GIFT_QUANTITY}
+                            step={1} required disabled={status === 'loading'} value={holidayQty}
+                            onChange={e => setHolidayQty(e.target.value)} className={`${inputCls} max-w-28`} />
+                        </div>
+                      </div>
+                    ) : <div>
                     {/* ── Коллекц section ──────────────────────────────── */}
                     <div className="mb-4">
                       <div className="flex items-center justify-between mb-2.5">
@@ -665,9 +712,10 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                         ))}
                       </div>
                     </div>
+                    </div>}
 
                     {/* ── Rate panel ───────────────────────────────────── */}
-                    <div
+                    {!holidayCard && <div
                       className="mt-4 flex overflow-hidden rounded-xl"
                       style={{ border: '1px solid rgba(226,181,109,0.1)', background: 'rgba(226,181,109,0.025)' }}
                     >
@@ -697,13 +745,24 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                           {rateDate}
                         </span>
                       </div>
-                    </div>
+                    </div>}
 
                     {/* ── Form ─────────────────────────────────────────── */}
                     <div className="mt-4 flex flex-col gap-3">
 
-                      {/* Cart summary — only shown when items are in cart */}
-                      <AnimatePresence>
+                      {holidayCard ? (
+                        <div className="space-y-2 rounded-xl border border-[#E2B56D]/15 bg-[#E2B56D]/[0.03] px-4 py-3 text-xs text-white/75" aria-live="polite">
+                          {holidayRateReady && validHolidayQty && <>
+                            <div className="flex justify-between gap-3"><span>Алтны суурь үнэ</span><span>{fmt(holidayQuote.gold * holidayQuantity)}</span></div>
+                            <div className="flex justify-between gap-3"><span>Premium</span><span>{fmt(holidayQuote.premium * holidayQuantity)}</span></div>
+                            <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-semibold text-[#E2B56D]"><span>Нийт үнэ</span><span>{fmt(holidayQuote.total * holidayQuantity)}</span></div>
+                          </>}
+                          <p className="leading-relaxed text-white/65">
+                            {holidayRateReady ? '' : loading ? 'Ханш уншиж байна… ' : 'Ханш түр боломжгүй. '}
+                            Эцсийн үнийг худалдан авах өдрийн ханшаар баталгаажуулна.
+                          </p>
+                        </div>
+                      ) : <AnimatePresence>
                         {cartItems.length > 0 && (
                           <motion.div
                             initial={{ opacity: 0, height: 0 }}
@@ -727,7 +786,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                                   </span>
                                 </div>
                               ))}
-                              {productQuote && <div className='mt-3 space-y-2 text-xs text-white/70'>{cartItems.map(p => { const quote = productPrice(p.grams, pricePerGram); return <div key={cartKey(p)} className='flex justify-between gap-3'><span>+ Премиум ({(quote.premiumRate * 100).toFixed(1)}%){cartItems.length > 1 ? ` · ${p.grams} гр × ${cartQty(p)}` : ''}</span><span>{fmt(quote.premium * cartQty(p))}</span></div>; })}</div>}
+                              {productQuote && <div className='mt-3 space-y-2 text-xs text-white/70'>{cartItems.map(p => { const quote = productPrice(p.grams, pricePerGram); return <div key={cartKey(p)} className='flex justify-between gap-3'><span>Premium{cartItems.length > 1 ? ` · ${p.grams} гр × ${cartQty(p)}` : ''}</span><span>{fmt(quote.premium * cartQty(p))}</span></div>; })}</div>}
                               {(cartItems.length > 1 || productQuote) && (
                                 <div className="mt-2 flex items-center justify-between border-t border-white/[0.06] pt-2">
                                   <span className="text-[11px] font-semibold text-white/68">Нийт дүн</span>
@@ -737,23 +796,29 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                             </div>
                           </motion.div>
                         )}
-                      </AnimatePresence>
+                      </AnimatePresence>}
 
-                      <div>
-                        <label className="mb-1.5 block text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/62">
+                      {!holidayCard && <div>
+                        <label htmlFor="fgn-preorder-name" className="mb-1.5 block text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/62">
                           Таны нэр
                         </label>
-                        <input required type="text" value={name} onChange={e => setName(e.target.value)} className={inputCls} />
-                      </div>
+                        <input id="fgn-preorder-name" required type="text" autoComplete="name" value={name} onChange={e => setName(e.target.value)} className={inputCls} />
+                      </div>}
                       <div>
-                        <label className="mb-1.5 block text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/62">
+                        <label htmlFor="fgn-preorder-phone" className="mb-1.5 block text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/62">
                           Таны утасны дугаар
                         </label>
                         <input
+                          id="fgn-preorder-phone"
                           required
                           type="tel"
+                          autoComplete={holidayCard ? 'tel-national' : 'tel'}
                           inputMode="numeric"
-                          pattern="[0-9]+"
+                          pattern={holidayCard ? '[0-9]{8}' : '[0-9]+'}
+                          maxLength={holidayCard ? 8 : undefined}
+                          placeholder={holidayCard ? '99112233' : undefined}
+                          title={holidayCard ? '8 оронтой утасны дугаар оруулна уу.' : undefined}
+                          disabled={status === 'loading'}
                           value={phone}
                           onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
                           className={inputCls}
@@ -761,7 +826,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                       </div>
 
                       {status === 'error' && (
-                        <p className="rounded-lg border border-red-500/20 bg-red-500/8 px-3 py-2 text-sm text-red-400">
+                        <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/8 px-3 py-2 text-sm text-red-400">
                           Алдаа гарлаа. Дахин оролдоно уу.
                         </p>
                       )}
@@ -782,7 +847,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                       {/* Submit button */}
                       <motion.button
                         type="submit"
-                        disabled={status === 'loading'}
+                        disabled={status === 'loading' || (!!holidayCard && !validHolidayQty)}
                         whileHover={{ scale: status === 'loading' ? 1 : 1.015 }}
                         whileTap={{ scale: status === 'loading' ? 1 : 0.98 }}
                         className="relative mt-1 w-full overflow-hidden rounded-xl py-4 text-sm font-semibold text-black disabled:cursor-not-allowed disabled:opacity-50"

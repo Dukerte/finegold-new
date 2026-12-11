@@ -31,7 +31,7 @@ const HolidayGiftPage = lazy(() => import('./pages/HolidayGiftPage'));
 
 // ─── Router — supports clean paths (/locations) and legacy hashes (#/atm) ─────
 function useRoute() {
-  const read = () => window.location.pathname + window.location.hash;
+  const read = () => window.location.pathname + window.location.search + window.location.hash;
   const [route, setRoute] = useState(read);
   useEffect(() => {
     const update = () => setRoute(read());
@@ -100,7 +100,7 @@ function App() {
       {/* Language guard runs on every page, not just home */}
       <AutoLanguageDetector />
 
-      {isProductsPage && <Suspense fallback={<div className="p-12 text-[#E2B56D]">Уншиж байна…</div>}><ProductsPage /></Suspense>}
+      {isProductsPage && <Suspense fallback={<div className="p-12 text-[#E2B56D]">Уншиж байна…</div>}><ProductsPage search={window.location.search} /></Suspense>}
       {isATMPage   && <ATMLocationsPage />}
       {isNewsPage  && <NewsPage />}
       {isAboutPage && <AboutPage />}

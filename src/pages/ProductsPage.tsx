@@ -1,10 +1,11 @@
-import { PRODUCT_COLLECTIONS } from '../data/productCollections';
 import { useEffect, useRef, useState } from 'react';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { HeritageSection } from '../components/sections/HeritageSection';
 import { productPrice } from '../utils/productPricing';
 import { useGoldRate } from '../hooks/useGoldRate';
+import { HolidayProductConfigurator } from './HolidayProductConfigurator';
+import { hasProductRate, PRODUCT_APP_URL, ProductCollectionSelect, productMoney as money, ProductPricePanel, ProductPurchaseChannels, type ProductCollection } from './ProductConfiguratorControls';
 import './ProductsPage.css';
 const products = [
   { key: '1', description: 'Анх удаа алт худалдан авч буй хэрэглэгч, өдөр тутмын жижиг хуримтлал үүсгэх болон бэлэг дурсгалын зориулалтад тохиромжтой сонголт.', weight: '1 г', grams: 1, dims: '8.6 × 14.4 × 0.45' },
@@ -16,7 +17,24 @@ const products = [
   { key: '50', description: 'Өндөр үнэ цэнтэй хөрөнгө оруулалт хийх, байгууллагын бэлэг дурсгал болон урт хугацааны хадгаламжийн зориулалтаар сонгоход тохиромжтой бүтээгдэхүүн.', weight: '50 г', grams: 50, dims: '27 × 47 × 2.2' },
   { key: '100', description: 'Их хэмжээний үнэ цэнтэй хөрөнгө эзэмших, урт хугацаанд найдвартай хадгалах болон өвлүүлэх боломжтой үнэт хөрөнгө оруулалтын бүтээгдэхүүн.', weight: '100 г', grams: 100, dims: '27 × 47 × 4.3' },
 ];
-export default function ProductsPage() {
+export default function ProductsPage({ search }: { search: string }) {
+  const collection = new URLSearchParams(search).get('collection') === 'mungunmod' ? 'mungunmod' : 'holiday';
+
+  function changeCollection(next: ProductCollection) {
+    if (next === collection) return;
+    const url = new URL(window.location.href);
+    if (next === 'holiday') url.searchParams.delete('collection');
+    else url.searchParams.set('collection', next);
+    window.history.pushState(null, '', url);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }
+
+  return collection === 'holiday'
+    ? <HolidayProductConfigurator onCollectionChange={changeCollection} />
+    : <MungunModConfigurator onCollectionChange={changeCollection} />;
+}
+
+function MungunModConfigurator({ onCollectionChange }: { onCollectionChange: (collection: ProductCollection) => void }) {
   const [selected, setSelected] = useState(0),
     [packaged, setPackaged] = useState(false),
     [view, setView] = useState<'premium' | '3d' | 'compare'>('premium'),
@@ -29,7 +47,7 @@ export default function ProductsPage() {
   const [customWeight, setCustomWeight] = useState('50000');
   const [customUnit, setCustomUnit] = useState<'grams' | 'mnt'>('mnt');
   const rate = useGoldRate();
-  const rateReady = !rate.loading && rate.source !== 'fallback';
+  const rateReady = hasProductRate(rate);
   const appRateReady = !rate.loading && rate.source === 'mongolbank';
   const minimumGrams = appRateReady ? 50000 / rate.pricePerGram : 0;
   const gramLabel = (grams: number) => Number(grams.toFixed(4)).toString();
@@ -38,8 +56,7 @@ export default function ProductsPage() {
   const customAmount = minimumPurchase ? 50000 : customUnit === 'mnt' ? Number(customWeight) : customGrams * rate.pricePerGram;
   const validCustom = appRateReady && (minimumPurchase || (customWeight.trim() !== '' && Number.isFinite(customGrams) && customAmount >= 50000));
   const price = productPrice(custom ? (validCustom ? customGrams : 0) : product.grams, rate.pricePerGram);
-  const money = (value: number) => `₮${value.toLocaleString('en-US')}`;
-  const appUrl = 'https://onelink.to/xnesvy';
+  const appUrl = PRODUCT_APP_URL;
   const [width, height, depth] = product.dims.split(' × ').map(Number);
   const shownDimensions = view === '3d' && packaged ? `≈ 54 × 85.6 × ${Number((depth + 1.35).toFixed(2))}` : product.dims;
   const send = (type: string, data: Record<string, unknown> = {}) =>
@@ -158,18 +175,7 @@ export default function ProductsPage() {
           </div>
           <div className='products-details'>
             <div className='products-selection'>
-            <div className='products-collection-heading'>
-              <p className='products-eyebrow'>ЦУГЛУУЛГА</p>
-              <details className='products-collection-select'>
-                <summary><span>Коллекц: Мөнгөн мод</span><svg width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.5' aria-hidden='true'><path d='m6 9 6 6 6-6'/></svg></summary>
-                <div className='products-collection-menu'>
-                  {PRODUCT_COLLECTIONS.map(collection => <button key={collection.id} disabled={!collection.available} aria-pressed={collection.available} onClick={e => { e.currentTarget.closest('details')?.removeAttribute('open'); }}><span>{collection.name}<small>{collection.sub}</small></span><em>{collection.available ? '✓ Сонгосон' : 'Удахгүй'}</em></button>)}
-                  <div className='products-gift-collections'>
-                    {[{ name: 'Executive Gift Set', href: '/executive' }, { name: 'Holiday Gift Set', href: '/holiday' }].map(gift => <a key={gift.href} href={gift.href}><span>{gift.name}<small>Special limited edition</small></span><span aria-hidden='true'>↗</span></a>)}
-                  </div>
-                </div>
-              </details>
-            </div>
+            <ProductCollectionSelect selected='mungunmod' onChange={onCollectionChange} />
             <h2>Мөнгөн мод</h2>
             <p className='products-detail-copy'>
               Хамгаалал, хүч чадал, элбэг дэлбэгийн бэлгэдлийг шингээсэн 999.9
@@ -222,29 +228,13 @@ export default function ProductsPage() {
                 <dd>{custom ? 'Аппд сонгоно' : `${shownDimensions} мм`}</dd>
               </div>
             </dl>
-            <div className='products-price' aria-live='polite'>
-              <span>{rate.rateDate.replaceAll('-', '.')} байдлаарх {rate.source === 'mongolbank' ? 'Монголбанк' : 'Монханс'} ханш · 1 гр</span>
-              <strong>{rateReady ? money(rate.pricePerGram) : rate.loading ? 'Ханш уншиж байна…' : 'Ханш түр боломжгүй'}</strong>
-              {rateReady && !custom && <div className='products-price-breakdown'>
-                <div><span>Алтны суурь үнэ · {custom ? customGrams : product.grams} гр</span><b>{money(price.gold)}</b></div>
-                <div><span>+ Премиум ({(price.premiumRate * 100).toFixed(1)}%)</span><b>{money(price.premium)}</b></div>
-                <div className='products-price-total'><span>Нийт үнэ</span><b>{money(price.total)}</b></div>
-              </div>}
-              {custom && validCustom && <div className='products-price-breakdown'><div className='products-price-total'><span>Худалдан авах дүн</span><b>{money(Math.round(customAmount))}</b></div></div>}
-            </div>
-            <div className='products-channels'>
-              <h3>Худалдан авах боломжтой</h3>
-              <div className='products-channel-options'>
-                {[
-                  ...(!custom ? [{ label: 'FGN Киоск', href: '/locations', available: selected < 4, icon: 'kiosk' }] : []),
-                  { label: 'FGN Гар утасны апп', href: appUrl, available: true, icon: 'app' },
-                  ...(!custom ? [{ label: 'FGN салбарууд', href: '/locations', available: true, icon: 'branch' }] : []),
-                ].map(channel => {
-                  const content = <><span className='products-channel-icon' aria-hidden='true'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.4' strokeLinecap='round' strokeLinejoin='round'>{channel.icon === 'app' ? <><rect x='6.5' y='2.5' width='11' height='19' rx='2.5'/><path d='M10 5h4M11 18.5h2'/></> : channel.icon === 'kiosk' ? <><rect x='5' y='3' width='14' height='18' rx='2'/><path d='M8 6h8v7H8zM9 17h6'/></> : <><path d='M3 10h18L19 4H5l-2 6ZM5 10v10h14V10M10 20v-6h4v6M3 21h18'/></>}</svg></span><span className='products-channel-name'>{channel.label}</span><span className='products-channel-status'><i />{channel.available ? 'Боломжтой' : 'Боломжгүй'}</span>{channel.available && <span className='products-channel-arrow' aria-hidden='true'>↗</span>}</>;
-                  return channel.available ? <a key={channel.icon} className='products-channel is-available' href={channel.href}>{content}</a> : <div key={channel.icon} className='products-channel is-unavailable' aria-disabled='true'>{content}</div>;
-                })}
-              </div>
-            </div>
+            <ProductPricePanel rate={rate} price={custom ? undefined : price} grams={product.grams}
+              customAmount={custom && validCustom ? customAmount : undefined} />
+            <ProductPurchaseChannels channels={custom ? [{ id: 'app', available: true }] : [
+              { id: 'kiosk', available: selected < 4 },
+              { id: 'app', available: true },
+              { id: 'branch', available: true },
+            ]} />
             <button className='products-order' onClick={custom ? () => window.location.assign(appUrl) : order} disabled={custom ? !validCustom : !rateReady}>
               {custom ? 'FGN апп руу очих' : 'Захиалга өгөх'} <span>↗</span>
             </button>

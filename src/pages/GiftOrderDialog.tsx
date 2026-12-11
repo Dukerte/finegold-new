@@ -24,7 +24,7 @@ function CartQuantity({ value, max, label, disabled, onChange }: { value: number
     onFocus={e => e.currentTarget.select()} onBlur={() => setDraft(String(value))}
     onChange={e => { setDraft(e.target.value); const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= max) onChange(n); }} />;
 }
-export function GiftOrderDialog({ open, onClose, startInCart = false, collection = 'executive', initialPackageId }: { initialPackageId?: GiftPackageId; open: boolean; onClose: () => void; startInCart?: boolean; collection?: GiftCollection }) {
+export function GiftOrderDialog({ open, onClose, startInCart = false, collection = 'executive', initialPackageId, holidayPriceEstimate }: { initialPackageId?: GiftPackageId; open: boolean; onClose: () => void; startInCart?: boolean; collection?: GiftCollection; holidayPriceEstimate?: number }) {
   const packages = GIFT_PACKAGES.filter(p => collectionFor(p.id) === collection);
   const dialog = useRef<HTMLDialogElement>(null);
   const inFlight = useRef(false);
@@ -41,6 +41,8 @@ export function GiftOrderDialog({ open, onClose, startInCart = false, collection
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = items.reduce((sum, item) => sum + item.quantity * (GIFT_PACKAGES.find(p => p.id === item.packageId)!.price ?? 0), 0);
   const pendingPrice = items.some(item => GIFT_PACKAGES.find(p => p.id === item.packageId)!.price === null);
+  // This is today's displayed estimate, never a client-supplied order price.
+  const estimate = collection === 'holiday' ? holidayPriceEstimate : undefined;
   const active = GIFT_PACKAGES.find(p => p.id === selected)!;
   useEffect(() => { const refresh = () => { setItems(readCart(collection)); setQuote(null); }; window.addEventListener(GIFT_CART_EVENT, refresh); return () => window.removeEventListener(GIFT_CART_EVENT, refresh); }, [collection]);
   useEffect(() => {
@@ -99,10 +101,10 @@ export function GiftOrderDialog({ open, onClose, startInCart = false, collection
           {packages.map(p => <label key={p.id} className={`gift-package ${selected === p.id ? 'is-selected' : ''}`}>
             <input type="radio" name="gift-package" value={p.id} checked={selected === p.id} onChange={() => { setSelected(p.id); setQuantity('1'); setError(''); }} />
             <span className="gift-package-number">{'slug' in p ? <img src={`/holiday-preview/${p.slug}-render.png`} alt="" width="48" height="60" /> : p.number}</span><span className="gift-package-copy"><strong>{p.name}</strong><small>{p.detail}</small></span>
-            <span className="gift-package-price">{priceText(p.price)}<small>/ багц</small></span>
+            <span className="gift-package-price">{priceText(p.price ?? estimate ?? null)}<small>/ багц</small></span>
           </label>)}
         </fieldset>
-        {collection === 'holiday' ? <p className="gift-order-note">Худалдан авах өдрийн Монголбанкны ханшаас хамаарна.</p> : <EnvelopeLogoNotice />}
+        {collection === 'holiday' ? <p className="gift-order-note">Эцсийн үнийг худалдан авах өдрийн ханш болон Premium дүнгээр баталгаажуулна.</p> : <EnvelopeLogoNotice />}
         <div className="gift-add-row"><label htmlFor="gift-add-quantity">Тоо хэмжээ<input id="gift-add-quantity" type="number" min={1} max={MAX_GIFT_QUANTITY} step={1} inputMode="numeric" value={quantity} onChange={e => setQuantity(e.target.value)} /></label>
           <button type="button" className="gift-order-submit" onClick={add}>Сагсанд нэмэх <span>→</span></button></div>
       </section> : <section aria-label="Миний сагс">
@@ -111,16 +113,16 @@ export function GiftOrderDialog({ open, onClose, startInCart = false, collection
             <div>{'slug' in p && <img className="gift-cart-thumb" src={`/holiday-preview/${p.slug}-render.png`} alt="" width="40" height="50" />}<strong>{p.name}</strong><small>{p.price === null ? '0.5 г · 999.9' : `${giftMoney(p.price)} / багц`}</small><button className="gift-text-button" type="button" disabled={busy} onClick={() => updateCart(items.filter(i => i.packageId !== p.id))}>Хасах</button></div>
             <div className="gift-cart-right"><div className="gift-stepper"><button type="button" aria-label={`${p.name}: тоог багасгах`} disabled={busy || item.quantity <= 1} onClick={() => updateCart(items.map(i => i.packageId === p.id ? { ...i, quantity: i.quantity - 1 } : i))}>−</button>
               <CartQuantity label={`${p.name}: тоо хэмжээ`} value={item.quantity} max={MAX_GIFT_QUANTITY - count + item.quantity} disabled={busy} onChange={n => updateCart(items.map(i => i.packageId === p.id ? { ...i, quantity: n } : i))} />
-              <button type="button" aria-label={`${p.name}: тоог нэмэх`} disabled={busy || count >= MAX_GIFT_QUANTITY} onClick={() => updateCart(items.map(i => i.packageId === p.id ? { ...i, quantity: i.quantity + 1 } : i))}>+</button></div>{p.price !== null && <strong>{giftMoney(p.price * item.quantity)}</strong>}</div>
+              <button type="button" aria-label={`${p.name}: тоог нэмэх`} disabled={busy || count >= MAX_GIFT_QUANTITY} onClick={() => updateCart(items.map(i => i.packageId === p.id ? { ...i, quantity: i.quantity + 1 } : i))}>+</button></div>{(p.price !== null || estimate !== undefined) && <strong>{giftMoney((p.price ?? estimate ?? 0) * item.quantity)}</strong>}</div>
           </div>; })}</div>
           <button type="button" className="gift-text-button gift-add-more" disabled={busy} onClick={() => setStep('select')}>+ Өөр багц нэмэх</button>
           <form onSubmit={submit}>
             {!pendingPrice && <><label htmlFor="gift-coupon">Купон код <span className="gift-optional">· Заавал биш</span></label>
             <div className="gift-coupon-row"><input id="gift-coupon" autoComplete="off" maxLength={40} value={coupon} placeholder="Кодоо оруулах" disabled={busy} onChange={e => { setCoupon(e.target.value); setQuote(null); setNotice(''); setError(''); }} />
               <button className="gift-secondary-button" type="button" disabled={busy || !coupon.trim()} onClick={() => void request('quote')}>{status === 'quoting' ? 'Шалгаж байна…' : 'Шалгах'}</button></div></>}
-            <dl className="gift-totals">{(!pendingPrice || subtotal > 0) && <div><dt>Нийт {count} ширхэг</dt><dd>{pendingPrice ? (subtotal ? `${giftMoney(subtotal)} + Holiday карт` : 'Худалдан авах өдрийн ханшаар') : giftMoney(subtotal)}</dd></div>}{!!quote?.discount && <div className="gift-discount"><dt>Хөнгөлөлт · {quote.coupon}</dt><dd>−{giftMoney(quote.discount)}</dd></div>}<div className="gift-grand-total"><dt>{pendingPrice ? `Нийт ${count} ширхэг` : 'Нийт дүн'}</dt><dd>{pendingPrice ? 'Үнэ баталгаажуулна' : giftMoney(quote?.total ?? subtotal)}</dd></div></dl>
+            <dl className="gift-totals">{(!pendingPrice || subtotal > 0) && <div><dt>Нийт {count} ширхэг</dt><dd>{pendingPrice ? (subtotal ? `${giftMoney(subtotal)} + Holiday карт` : 'Худалдан авах өдрийн ханшаар') : giftMoney(subtotal)}</dd></div>}{!!quote?.discount && <div className="gift-discount"><dt>Хөнгөлөлт · {quote.coupon}</dt><dd>−{giftMoney(quote.discount)}</dd></div>}<div className="gift-grand-total"><dt>{pendingPrice ? `Нийт ${count} ширхэг` : 'Нийт дүн'}</dt><dd>{pendingPrice ? (estimate === undefined ? 'Үнэ баталгаажуулна' : giftMoney(estimate * count)) : giftMoney(quote?.total ?? subtotal)}</dd></div></dl>
             {collection === 'executive' && <EnvelopeLogoNotice />}
-            {pendingPrice && <p className="gift-order-note">Үнэ: худалдан авах өдрийн Монголбанкны ханшаар.</p>}
+            {pendingPrice && <p className="gift-order-note">{estimate !== undefined ? 'Дээрх дүн нь одоогийн ханшаар тооцсон дүн. ' : ''}Эцсийн үнэ: худалдан авах өдрийн ханш + Premium.</p>}
             <label htmlFor="gift-phone">Утасны дугаар</label><input id="gift-phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="9911 2233" required pattern="(\+976 ?)?[0-9]{4} ?[0-9]{4}" maxLength={15} title="8 оронтой утасны дугаар оруулна уу." disabled={busy} />
             <button className="gift-order-submit" type="submit" disabled={busy || (!pendingPrice && !!coupon.trim() && !quote?.coupon)}>{status === 'sending' ? 'Илгээж байна…' : 'Урьдчилсан захиалга илгээх'}</button>
             {!pendingPrice && !!coupon.trim() && !quote?.coupon && <p className="gift-order-note">Купоноо шалгах эсвэл кодыг арилгаж үргэлжлүүлнэ үү.</p>}
