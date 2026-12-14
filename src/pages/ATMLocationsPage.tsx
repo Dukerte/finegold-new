@@ -25,6 +25,22 @@ const ATM_LOCATIONS = [
     mapsLink: link(47.88906, 106.90585),
   },
   {
+    // Opened 2026-11-15. Coordinates are the Google Maps place pin for
+    // Улсын Их Дэлгүүр, not the viewport centre.
+    id: 5,
+    type: 'kiosk',
+    typeLabel: 'FGN Алтны киоск',
+    name: 'Улсын Их Дэлгүүр салбар',
+    address: 'УБ хот, Чингэлтэй дүүрэг, Улсын Их Дэлгүүр',
+    hours: 'УИД-ийн ажиллах цагийн дагуу',
+    hoursWeekend: 'Даваа–Ням: УИД-ийн хуваарийн дагуу',
+    phone: '7799-9999',
+    available: true,
+    services: ['Алт худалдан авах', 'Апп дахь алтаа биетээр авах', 'Ханшийн мэдээлэл'],
+    mapSrc: embed(47.9167931, 106.9063038),
+    mapsLink: link(47.9167931, 106.9063038),
+  },
+  {
     id: 2,
     type: 'branch',
     typeLabel: 'FGN Салбар',
