@@ -42,8 +42,8 @@ export const NEWS: NewsArticle[] = [
     date: '2026-12-14',
     title: 'ХНС бодлогын хүүгээ нэмэгдүүлж, дэлхийн зах зээлд алтны үнэ 1.65%-иар буурлаа',
     summary: '12 дугаар сарын 14-ний байдлаар Монголбанкны нэг грамм алт худалдан авах үнэ 429,101.35 төгрөг болж, өнгөрсөн баасан гарагаас 1.35%-иар буурлаа. Бодлогын хүү хүлээлтийн дагуу нэмэгдсэн ч 2027 оны төсөөлөл хатуу гарсан нь ам.долларыг дэмжиж, алтны үнэд дарамт үзүүллээ.',
-    coverImage: '/images/news/altny-toim-cover.jpg',
-    images: ['/images/news/altny-toim-cover.jpg'],
+    coverImage: '/images/news/gold-weekly-dec07-13-cover.jpg',
+    images: ['/images/news/gold-weekly-dec07-13-cover.jpg'],
     goldStats: {
       pricePerGram: 434983,
       priceDate: '2026/12/11',
