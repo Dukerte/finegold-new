@@ -86,6 +86,52 @@ const ATM_LOCATIONS = [
 
 const FILTERS = ['Бүгд', 'FGN Алтны киоск', 'FGN Салбар', 'FGN Төв оффис'];
 
+// Branches and the head office carry the same range, so it is defined once.
+const FULL_RANGE = [
+  { label: 'Шинэ жилийн Executive бэлгийн багц', href: '/executive' },
+  { label: 'Шинэ жилийн Holiday бэлгийн багц', href: '/holiday' },
+  { label: 'Мөнгөн мод загварын алтан гулдмай — 1, 2.5, 5, 10, 20 гр, 1 унц, 50, 100 гр' },
+];
+
+const PRODUCTS_BY_TYPE: Record<string, { label: string; href?: string }[]> = {
+  kiosk: [
+    { label: '0.5 гр Holiday бэлгийн багц', href: '/holiday' },
+    { label: 'Алтан гулдмай — 1, 2.5, 5, 10, 20 гр' },
+  ],
+  branch: FULL_RANGE,
+  office: FULL_RANGE,
+};
+
+// One accent per location type. Gold stays with the kiosks — the flagship
+// product — and the other two take desaturated tones that read as distinct
+// without competing with the brand colour.
+const TYPE_THEME: Record<string, { accent: string; tint: string }> = {
+  kiosk: { accent: '#E2B56D', tint: 'rgba(226,181,109,0.12)' },
+  branch: { accent: '#8FC7A8', tint: 'rgba(143,199,168,0.12)' },
+  office: { accent: '#8FA5C7', tint: 'rgba(143,165,199,0.12)' },
+};
+
+const IconKiosk = () => (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="5" y="2" width="14" height="15" rx="2" /><path d="M9 21h6M12 17v4" />
+  </svg>
+);
+const IconStore = () => (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M4 9h16" /><path d="M9 20v-6h6v6" />
+  </svg>
+);
+const IconBuilding = () => (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="5" y="3" width="14" height="18" rx="1.5" /><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2" />
+  </svg>
+);
+const TYPE_ICON: Record<string, React.FC> = {
+  kiosk: IconKiosk,
+  branch: IconStore,
+  office: IconBuilding,
+};
+
 // ─── ICONS ────────────────────────────────────────────────────────────────────
 const IconPin = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -184,38 +230,80 @@ export const ATMLocationsPage = () => {
 
           {/* SIDEBAR */}
           <div className="flex flex-col gap-3">
-            {filtered.length > 0 ? filtered.map(loc => (
+            {filtered.length > 0 ? filtered.map(loc => {
+              const theme = TYPE_THEME[loc.type] ?? TYPE_THEME.kiosk;
+              const TypeIcon = TYPE_ICON[loc.type] ?? IconKiosk;
+              const products = PRODUCTS_BY_TYPE[loc.type] ?? [];
+              const isSelected = selectedId === loc.id;
+              return (
               <motion.button
                 key={loc.id}
                 onClick={() => setSelectedId(loc.id)}
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 className={`text-left rounded-2xl border p-4 transition-all duration-200 ${
-                  selectedId === loc.id
-                    ? 'border-[#E2B56D]/50 bg-gradient-to-br from-[#E2B56D]/10 to-transparent'
-                    : 'border-white/8 bg-white/[0.02] hover:border-white/15'
+                  isSelected ? 'bg-white/[0.04]' : 'border-white/8 bg-white/[0.02] hover:border-white/15'
                 }`}
+                style={isSelected ? { borderColor: `${theme.accent}80` } : undefined}
               >
-                <span className="text-[#E2B56D] text-xs font-medium tracking-wide">{loc.typeLabel}</span>
-                <p className="text-white text-sm font-semibold mt-0.5">{loc.name}</p>
+                <span className="flex items-center gap-2">
+                  <span
+                    className="flex h-5 w-5 items-center justify-center rounded-md shrink-0"
+                    style={{ background: theme.tint, color: theme.accent }}
+                  >
+                    <TypeIcon />
+                  </span>
+                  <span className="text-xs font-medium tracking-wide" style={{ color: theme.accent }}>
+                    {loc.typeLabel}
+                  </span>
+                </span>
+                <p className="text-white text-sm font-semibold mt-1">{loc.name}</p>
                 <div className="flex items-start gap-1.5 mt-2 text-white/45 text-xs">
-                  <span className="text-[#E2B56D]/70 mt-0.5 shrink-0"><IconPin /></span>
+                  <span className="mt-0.5 shrink-0" style={{ color: `${theme.accent}b3` }}><IconPin /></span>
                   {loc.address}
                 </div>
                 <div className="flex items-center gap-1.5 mt-1.5 text-white/45 text-xs">
-                  <span className="text-[#E2B56D]/70 shrink-0"><IconClock /></span>
+                  <span className="shrink-0" style={{ color: `${theme.accent}b3` }}><IconClock /></span>
                   {loc.hours}
                 </div>
                 <div className="flex items-center gap-1.5 mt-1.5 text-white/45 text-xs">
-                  <span className="text-[#E2B56D]/70 shrink-0"><IconPhone /></span>
+                  <span className="shrink-0" style={{ color: `${theme.accent}b3` }}><IconPhone /></span>
                   {loc.phone}
                 </div>
+
+                {/* Stock list opens on the selected card only: showing it on all
+                    five at once would make the sidebar unscannable. */}
+                {isSelected && products.length > 0 && (
+                  <div className="mt-3 border-t border-white/8 pt-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-white/30">
+                      Боломжтой бүтээгдэхүүн
+                    </p>
+                    <ul className="mt-2 space-y-1.5">
+                      {products.map(p => (
+                        <li key={p.label} className="flex items-start gap-1.5 text-xs leading-snug text-white/55">
+                          <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full" style={{ background: theme.accent }} />
+                          {p.href ? (
+                            <a
+                              href={p.href}
+                              onClick={e => e.stopPropagation()}
+                              className="underline decoration-white/20 underline-offset-2 transition-colors hover:text-white"
+                            >
+                              {p.label}
+                            </a>
+                          ) : p.label}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 <div className="flex items-center gap-1.5 mt-3">
                   <span className={`w-1.5 h-1.5 rounded-full ${loc.available ? 'bg-green-400' : 'bg-white/20'}`} />
                   <span className="text-xs text-white/40">{loc.available ? 'Нээлттэй' : 'Удахгүй'}</span>
                 </div>
               </motion.button>
-            )) : (
+              );
+            }) : (
               <div className="text-white/25 text-sm text-center py-10">Энэ ангилалд байршил алга</div>
             )}
 
