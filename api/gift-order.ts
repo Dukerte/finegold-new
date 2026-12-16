@@ -42,7 +42,7 @@ export default async function handler(req: Request): Promise<Response> {
     const configuredRule = [...coupons, { code: 'MONCERTF26', percentOff: 1.5 }].find(c => typeof c?.code === 'string' && c.code.toUpperCase() === coupon);
     // Approved MTO2026 rate; retain its environment-managed activation and conditions.
     const rule = coupon === 'MTO2026' && configuredRule
-      ? { ...configuredRule, percentOff: 3, amountOff: undefined }
+      ? { ...configuredRule, percentOff: 15, amountOff: undefined }
       : configuredRule;
     if (!rule || (rule.expiresAt && (!Number.isFinite(Date.parse(rule.expiresAt)) || Date.parse(rule.expiresAt) <= Date.now()))) return reply('Купон код хүчингүй эсвэл хугацаа дууссан байна.');
     if (rule.minQuantity !== undefined && (!Number.isInteger(rule.minQuantity) || quantity < rule.minQuantity)) return reply('Энэ купоны хамгийн бага тоо хэмжээнд хүрээгүй байна.');

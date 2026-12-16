@@ -26,4 +26,4 @@ node --test tests/gift-order.test.mjs
 npm run build
 The API tests mock the existing receiver and send no real orders or emails.
 
-MTO2026: approved rate is 3%, enforced by both handlers for the environment-configured code. Activation, expiry and minimum-quantity conditions remain environment-managed. Removing the environment rule disables the code. MONCERTF26 remains 1.5%.
+MTO2026: approved rate is 15%, enforced by both handlers for the environment-configured code. Activation, expiry and minimum-quantity conditions remain environment-managed. Removing the environment rule disables the code. MONCERTF26 remains 1.5%.
