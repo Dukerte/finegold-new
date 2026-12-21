@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { GIFT_PACKAGES, giftMoney, MAX_GIFT_QUANTITY, type GiftCartItem, type GiftPackageId, type GiftQuote } from '../lib/giftPackages';
+import { HOLIDAY_PRICE_NOTE } from '../utils/productPricing';
 import './GiftOrderDialog.css';
 
 import { readCart, saveCart, GIFT_CART_EVENT, collectionFor, type GiftCollection } from '../lib/giftCart';
@@ -104,7 +105,7 @@ export function GiftOrderDialog({ open, onClose, startInCart = false, collection
             <span className="gift-package-price">{priceText(p.price ?? estimate ?? null)}<small>/ багц</small></span>
           </label>)}
         </fieldset>
-        {collection === 'holiday' ? <p className="gift-order-note">Эцсийн үнийг худалдан авах өдрийн ханш болон Premium дүнгээр баталгаажуулна.</p> : <EnvelopeLogoNotice />}
+        {collection === 'holiday' ? <p className="gift-order-note">{HOLIDAY_PRICE_NOTE}</p> : <EnvelopeLogoNotice />}
         <div className="gift-add-row"><label htmlFor="gift-add-quantity">Тоо хэмжээ<input id="gift-add-quantity" type="number" min={1} max={MAX_GIFT_QUANTITY} step={1} inputMode="numeric" value={quantity} onChange={e => setQuantity(e.target.value)} /></label>
           <button type="button" className="gift-order-submit" onClick={add}>Сагсанд нэмэх <span>→</span></button></div>
       </section> : <section aria-label="Миний сагс">
@@ -122,7 +123,7 @@ export function GiftOrderDialog({ open, onClose, startInCart = false, collection
               <button className="gift-secondary-button" type="button" disabled={busy || !coupon.trim()} onClick={() => void request('quote')}>{status === 'quoting' ? 'Шалгаж байна…' : 'Шалгах'}</button></div></>}
             <dl className="gift-totals">{(!pendingPrice || subtotal > 0) && <div><dt>Нийт {count} ширхэг</dt><dd>{pendingPrice ? (subtotal ? `${giftMoney(subtotal)} + Holiday карт` : 'Худалдан авах өдрийн ханшаар') : giftMoney(subtotal)}</dd></div>}{!!quote?.discount && <div className="gift-discount"><dt>Хөнгөлөлт · {quote.coupon}</dt><dd>−{giftMoney(quote.discount)}</dd></div>}<div className="gift-grand-total"><dt>{pendingPrice ? `Нийт ${count} ширхэг` : 'Нийт дүн'}</dt><dd>{pendingPrice ? (estimate === undefined ? 'Үнэ баталгаажуулна' : giftMoney(estimate * count)) : giftMoney(quote?.total ?? subtotal)}</dd></div></dl>
             {collection === 'executive' && <EnvelopeLogoNotice />}
-            {pendingPrice && <p className="gift-order-note">{estimate !== undefined ? 'Дээрх дүн нь одоогийн ханшаар тооцсон дүн. ' : ''}Эцсийн үнэ: худалдан авах өдрийн ханш + Premium.</p>}
+            {pendingPrice && <p className="gift-order-note">{estimate !== undefined ? 'Дээрх дүн нь одоогийн ханшаар тооцсон дүн. ' : ''}{HOLIDAY_PRICE_NOTE}</p>}
             <label htmlFor="gift-phone">Утасны дугаар</label><input id="gift-phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="9911 2233" required pattern="(\+976 ?)?[0-9]{4} ?[0-9]{4}" maxLength={15} title="8 оронтой утасны дугаар оруулна уу." disabled={busy} />
             <button className="gift-order-submit" type="submit" disabled={busy || (!pendingPrice && !!coupon.trim() && !quote?.coupon)}>{status === 'sending' ? 'Илгээж байна…' : 'Урьдчилсан захиалга илгээх'}</button>
             {!pendingPrice && !!coupon.trim() && !quote?.coupon && <p className="gift-order-note">Купоноо шалгах эсвэл кодыг арилгаж үргэлжлүүлнэ үү.</p>}

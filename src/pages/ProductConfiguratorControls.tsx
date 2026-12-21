@@ -1,6 +1,6 @@
 import { PRODUCT_COLLECTIONS } from '../data/productCollections';
 import type { GoldRateData } from '../hooks/useGoldRate';
-import type { productPrice } from '../utils/productPricing';
+import { PRODUCT_FEE_LABEL, type productPrice } from '../utils/productPricing';
 
 export type ProductCollection = 'holiday' | 'mungunmod';
 
@@ -99,7 +99,7 @@ export function ProductPricePanel({ rate, price, grams, customAmount }: {
       <strong>{ready ? productMoney(rate.pricePerGram) : rate.loading ? 'Ханш уншиж байна…' : 'Ханш түр боломжгүй'}</strong>
       {ready && price && <div className='products-price-breakdown'>
         <div><span>Алтны суурь үнэ · {grams} гр</span><b>{productMoney(price.gold)}</b></div>
-        <div><span>Premium</span><b>{productMoney(price.premium)}</b></div>
+        <div><span className='text-balance'>{PRODUCT_FEE_LABEL}</span><b>{productMoney(price.premium)}</b></div>
         <div className='products-price-total'><span>Нийт үнэ</span><b>{productMoney(price.total)}</b></div>
       </div>}
       {customAmount !== undefined && <div className='products-price-breakdown'><div className='products-price-total'><span>Худалдан авах дүн</span><b>{productMoney(Math.round(customAmount))}</b></div></div>}

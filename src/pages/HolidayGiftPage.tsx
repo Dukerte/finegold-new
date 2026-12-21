@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Header } from '../components/layout/Header';
 import { HOLIDAY_CARDS, HOLIDAY_CARD_GRAMS, giftMoney, type HolidayCard } from '../lib/giftPackages';
 import { useGoldRate } from '../hooks/useGoldRate';
-import { productPrice } from '../utils/productPricing';
+import { HOLIDAY_PRICE_NOTE, PRODUCT_FEE_LABEL, productPrice } from '../utils/productPricing';
 import { GiftOrderDialog, addGiftToCart, GIFT_CART_EVENT, readCart } from './GiftOrderDialog';
 import './HolidayGiftPage.css';
 import { ArrowIcon } from '../components/common/ArrowIcon';
@@ -22,8 +22,8 @@ export default function HolidayGiftPage() {
     ? productPrice(HOLIDAY_CARD_GRAMS, rate.pricePerGram).total
     : undefined;
   const priceNote = estimate === undefined
-    ? 'Үнэ: худалдан авах өдрийн ханш + Premium.'
-    : `${giftMoney(estimate)} / карт · Одоогийн ханш + Premium`;
+    ? HOLIDAY_PRICE_NOTE
+    : `${giftMoney(estimate)} / карт · Одоогийн ханшаар тооцов. ${PRODUCT_FEE_LABEL} багтсан.`;
   const [selected, setSelected] = useState<HolidayCard | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
   const [count, setCount] = useState(() => readCart('holiday').reduce((n, p) => n + p.quantity, 0));

@@ -1,5 +1,5 @@
 import { PRODUCT_COLLECTIONS as COLLECTIONS } from '../../data/productCollections';
-import { productPrice } from '../../utils/productPricing';
+import { PRODUCT_FEE_LABEL, productPrice } from '../../utils/productPricing';
 import { GoldOrderButton } from './GoldOrderButton';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -734,7 +734,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                           <p className="mt-1.5 text-[10px] leading-relaxed text-white/65">
                             {productQuote ? 'Дээрх огнооны Монголбанкны ханшийг лавлагаа байдлаар харуулж байна.' : 'Монголбанкны өнөөдрийн ханшийг лавлагаа байдлаар танд харуулж байна.'}{' '}
                             <span className="font-medium text-white">
-                              {productQuote ? 'Доорх нийт үнэд бүтээгдэхүүний жинд тохирох премиум багтсан. Эцсийн үнэ захиалга баталгаажсан өдрийн ханшаар шинэчлэгдэнэ.' : 'Захиалга баталгаажсан өдрийн ханшаар суурь үнэ тодорхойлогдох ба холбогдох татвар болон бусад хураамжийн дүн нэмэгдэж тооцогдоно.'}
+                              {productQuote ? `${PRODUCT_FEE_LABEL} нийт үнэд багтсан. Эцсийн үнэ захиалга баталгаажсан өдрийн ханшаар шинэчлэгдэнэ.` : 'Захиалга баталгаажсан өдрийн ханшаар суурь үнэ тодорхойлогдох ба холбогдох татвар болон бусад хураамжийн дүн нэмэгдэж тооцогдоно.'}
                             </span>
                           </p>
                         </div>
@@ -754,7 +754,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                         <div className="space-y-2 rounded-xl border border-[#E2B56D]/15 bg-[#E2B56D]/[0.03] px-4 py-3 text-xs text-white/75" aria-live="polite">
                           {holidayRateReady && validHolidayQty && <>
                             <div className="flex justify-between gap-3"><span>Алтны суурь үнэ</span><span>{fmt(holidayQuote.gold * holidayQuantity)}</span></div>
-                            <div className="flex justify-between gap-3"><span>Premium</span><span>{fmt(holidayQuote.premium * holidayQuantity)}</span></div>
+                            <div className="flex justify-between gap-3"><span className="text-left text-balance">{PRODUCT_FEE_LABEL}</span><span className="whitespace-nowrap">{fmt(holidayQuote.premium * holidayQuantity)}</span></div>
                             <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-semibold text-[#E2B56D]"><span>Нийт үнэ</span><span>{fmt(holidayQuote.total * holidayQuantity)}</span></div>
                           </>}
                           <p className="leading-relaxed text-white/65">
@@ -786,7 +786,18 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                                   </span>
                                 </div>
                               ))}
-                              {productQuote && <div className='mt-3 space-y-2 text-xs text-white/70'>{cartItems.map(p => { const quote = productPrice(p.grams, pricePerGram); return <div key={cartKey(p)} className='flex justify-between gap-3'><span>Premium{cartItems.length > 1 ? ` · ${p.grams} гр × ${cartQty(p)}` : ''}</span><span>{fmt(quote.premium * cartQty(p))}</span></div>; })}</div>}
+                              {productQuote && <div className="mt-3 space-y-2 text-xs text-white/70">
+                                {cartItems.map(p => {
+                                  const quote = productPrice(p.grams, pricePerGram);
+                                  return <div key={cartKey(p)} className="flex justify-between gap-3">
+                                    <span className="text-left text-balance">
+                                      {PRODUCT_FEE_LABEL}
+                                      {cartItems.length > 1 && <span className="whitespace-nowrap"> · {p.grams} гр × {cartQty(p)}</span>}
+                                    </span>
+                                    <span className="whitespace-nowrap">{fmt(quote.premium * cartQty(p))}</span>
+                                  </div>;
+                                })}
+                              </div>}
                               {(cartItems.length > 1 || productQuote) && (
                                 <div className="mt-2 flex items-center justify-between border-t border-white/[0.06] pt-2">
                                   <span className="text-[11px] font-semibold text-white/68">Нийт дүн</span>
