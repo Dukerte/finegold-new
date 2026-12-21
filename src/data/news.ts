@@ -42,8 +42,8 @@ export const NEWS: NewsArticle[] = [
     date: '2026-12-21',
     title: 'Ам.долларын индекс 21 сарын дээд түвшинд хүрч, алтны үнэ хоёр долоо хоног дараалан буурлаа',
     summary: '12 дугаар сарын 21-ний байдлаар Монголбанкны нэг грамм алт худалдан авах үнэ 422,413.26 төгрөг байна. Ам.долларын индекс 21 сарын дээд түвшинд хүрсэн нь алтны үнэд дарамт үзүүлж, олон улсын зах зээлд алт долоо хоногийн дүнгээр 1.78 хувиар буурлаа.',
-    coverImage: '/images/news/altny-toim-cover.jpg',
-    images: ['/images/news/altny-toim-cover.jpg'],
+    coverImage: '/images/news/gold-weekly-dec07-13-cover.jpg',
+    images: ['/images/news/gold-weekly-dec07-13-cover.jpg'],
     goldStats: {
       pricePerGram: 426022,
       priceDate: '2026/12/18',
