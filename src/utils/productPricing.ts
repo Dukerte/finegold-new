@@ -3,9 +3,10 @@ export const HOLIDAY_PRICE_NOTE = `${PRODUCT_FEE_LABEL} нийт үнэд баг
 
 // Fixed premium by standard product weight; custom-amount purchases are separate.
 const PREMIUM_RATES: Readonly<Record<number, number>> = {
-  0.5: 0.299, 1: 0.299, 2.5: 0.299,
-  5: 0.249, 10: 0.249, 20: 0.249,
-  31.1: 0.199, 50: 0.199, 100: 0.199,
+  0.5: 0.299, 1: 0.279, 2.5: 0.259,
+  5: 0.239, 10: 0.219, 20: 0.199,
+  31.1: 0.179, 50: 0.159, 100: 0.139,
+  500: 0.119, 1000: 0.099,
 };
 
 export function productPrice(grams: number, pricePerGram: number) {
