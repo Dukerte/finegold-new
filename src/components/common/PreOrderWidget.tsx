@@ -1,3 +1,4 @@
+import { PremiumLabel } from './PremiumLabel';
 import { PRODUCT_COLLECTIONS as COLLECTIONS } from '../../data/productCollections';
 import { PRODUCT_FEE_LABEL, productPrice } from '../../utils/productPricing';
 import { GoldOrderButton } from './GoldOrderButton';
@@ -791,7 +792,7 @@ export const PreOrderWidget: React.FC<{ hideTrigger?: boolean }> = ({ hideTrigge
                                   const quote = productPrice(p.grams, pricePerGram);
                                   return <div key={cartKey(p)} className="flex justify-between gap-3">
                                     <span className="text-left text-balance">
-                                      {PRODUCT_FEE_LABEL}
+                                      <PremiumLabel />
                                       {cartItems.length > 1 && <span className="whitespace-nowrap"> · {p.grams} гр × {cartQty(p)}</span>}
                                     </span>
                                     <span className="whitespace-nowrap">{fmt(quote.premium * cartQty(p))}</span>

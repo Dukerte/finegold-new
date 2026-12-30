@@ -228,7 +228,7 @@ function MungunModConfigurator({ onCollectionChange }: { onCollectionChange: (co
                 <dd>{custom ? 'Аппд сонгоно' : `${shownDimensions} мм`}</dd>
               </div>
             </dl>
-            <ProductPricePanel rate={rate} price={custom ? undefined : price} grams={product.grams}
+            <ProductPricePanel showPremium rate={rate} price={custom ? undefined : price} grams={product.grams}
               customAmount={custom && validCustom ? customAmount : undefined} />
             <ProductPurchaseChannels channels={custom ? [{ id: 'app', available: true }] : [
               { id: 'kiosk', available: selected < 4 },
